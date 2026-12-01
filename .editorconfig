@@ -151,3 +151,7 @@ dotnet_naming_style.local_style.capitalization = camel_case
 dotnet_naming_rule.variables_are_camel_case.severity = error
 dotnet_naming_rule.variables_are_camel_case.symbols = local_symbol
 dotnet_naming_rule.variables_are_camel_case.style = local_style
+
+[src/DryCleaning.ServiceDefaults/Extensions.cs]
+dotnet_style_namespace_match_folder = false
+dotnet_diagnostic.IDE0130.severity = none

@@ -16,6 +16,7 @@
         <ProjectReference Include="..\DryCleaning.Contracts\DryCleaning.Contracts.csproj" />
         <ProjectReference Include="..\DryCleaning.Domain\DryCleaning.Domain.csproj" />
         <ProjectReference Include="..\DryCleaning.Infrastructure.InMemory\DryCleaning.Infrastructure.InMemory.csproj" />
+        <ProjectReference Include="..\DryCleaning.ServiceDefaults\DryCleaning.ServiceDefaults.csproj" />
     </ItemGroup>
 
 </Project>

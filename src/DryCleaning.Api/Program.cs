@@ -6,6 +6,7 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
 builder.Services
     .AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -24,6 +25,7 @@ builder.Services.AddApplicationServices();
 
 var app = builder.Build();
 
+app.MapDefaultEndpoints();
 app.UseHttpLogging();
 app.UseExceptionHandler();
 app.MapOpenApi();
