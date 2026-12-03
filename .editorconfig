@@ -155,3 +155,7 @@ dotnet_naming_rule.variables_are_camel_case.style = local_style
 [src/DryCleaning.ServiceDefaults/Extensions.cs]
 dotnet_style_namespace_match_folder = false
 dotnet_diagnostic.IDE0130.severity = none
+
+# Сгенерированные миграции EF используют блочные пространства имён
+[src/DryCleaning.Infrastructure.EfCore/Migrations/**]
+dotnet_diagnostic.IDE0161.severity = none
