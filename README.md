@@ -79,7 +79,9 @@ dotnet run --project src/DryCleaning.Api
 | Топ-5 наиболее и наименее популярных категорий изделий за последний год | `CategoryPopularityTests` |
 | Клиент, потративший наибольшую сумму за весь период работы химчистки | `TopSpenderClientTests` |
 
-CRUD-правила сервисов покрывают `CategoryServiceTests`, `ClientServiceTests`, `ItemServiceTests`, `OrderServiceTests` (присвоение идентификатора, валидация, ссылки на несуществующие сущности, запрет удаления используемых записей), репозитории в памяти — `RepositoryTests`.
+CRUD-правила сервисов покрывают `CategoryServiceTests`, `ClientServiceTests`, `ItemServiceTests`, `OrderServiceTests` (присвоение идентификатора, валидация, ссылки на несуществующие сущности, запрет удаления используемых записей).
+
+Репозитории на Entity Framework Core покрыты тестами на SQLite: фикстура `EfSqliteSet` поднимает базу данных SQLite в памяти, создаёт схему `EnsureCreated` и засеивает её тем же набором данных, что и миграция `SeedInitialData` в MySQL, — идентификаторы 1..N. `EfCategoryRepositoryTests`, `EfClientRepositoryTests`, `EfItemRepositoryTests` и `EfOrderRepositoryTests` проверяют присвоение идентификаторов после сида, копирование свойств при обновлении, подгрузку связей клиента, изделия и категории, запрет удаления используемых строк внешними ключами Restrict на уровне базы данных и все пять аналитических методов `EfOrderRepository` на эталонных данных. Тесты не требуют установленного MySQL и выполняются в CI вместе с остальными.
 
 Интеграционные тесты `ApiTests` поднимают приложение через `WebApplicationFactory` и проверяют его по настоящему HTTP-контракту, без запущенного сервера: строка подключения не задаётся, поэтому приложение работает на репозиториях в памяти и не требует внешних сервисов. Проверяются полный жизненный цикл CRUD (201 → 200 → 204 → 404), отклонение отсутствующих и некорректных полей без изменения хранилища, конфликт 409 при удалении связанных сущностей, безопасное сообщение ProblemDetails при 500, эталонные результаты всех пяти аналитических запросов и соответствие OpenAPI-документа контракту (серверные поля отсутствуют в схемах запросов, каждая операция объявляет ответ 500).
 
@@ -208,10 +210,14 @@ enterprise-development/
         ├── ClientServiceTests.cs
         ├── ClientsWithLongestProcessingTests.cs
         ├── DryCleaning.Tests.csproj
+        ├── EfCategoryRepositoryTests.cs
+        ├── EfClientRepositoryTests.cs
+        ├── EfItemRepositoryTests.cs
+        ├── EfOrderRepositoryTests.cs
+        ├── EfSqliteSet.cs
         ├── ItemServiceTests.cs
         ├── OrderServiceTests.cs
         ├── OrdersInProcessingTests.cs
-        ├── RepositoryTests.cs
         ├── ServiceSet.cs
         ├── TopClientsByItemsInPeriodTests.cs
         ├── TopSpenderClientTests.cs

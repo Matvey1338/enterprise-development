@@ -11,6 +11,7 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
         <PackageReference Include="xunit.v3" Version="4.0.1"/>
     </ItemGroup>
 
@@ -23,6 +24,7 @@
         <ProjectReference Include="..\..\src\DryCleaning.Domain\DryCleaning.Domain.csproj"/>
         <ProjectReference Include="..\..\src\DryCleaning.Application\DryCleaning.Application.csproj"/>
         <ProjectReference Include="..\..\src\DryCleaning.Infrastructure.InMemory\DryCleaning.Infrastructure.InMemory.csproj"/>
+        <ProjectReference Include="..\..\src\DryCleaning.Infrastructure.EfCore\DryCleaning.Infrastructure.EfCore.csproj"/>
     </ItemGroup>
 
-</Project>
+</Project>
