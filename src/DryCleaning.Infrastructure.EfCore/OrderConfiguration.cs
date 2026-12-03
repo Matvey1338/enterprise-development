@@ -6,7 +6,10 @@ namespace DryCleaning.Infrastructure.EfCore;
 
 /// <summary>
 /// Конфигурация сущности «Заказ»: таблица Orders
-/// с теневыми внешними ключами ClientId и ItemId
+/// с теневыми внешними ключами ClientId и ItemId.
+/// Дата приёма читается через конвертер DateOnly-DateTime:
+/// провайдер MySql.EntityFrameworkCore возвращает из колонки date
+/// значение DateTime, поэтому прямой материализации в DateOnly не хватает
 /// </summary>
 public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
@@ -14,6 +17,11 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
     public void Configure(EntityTypeBuilder<Order> builder)
     {
         builder.HasKey(order => order.OrderId);
+
+        builder.Property(order => order.ReceiptDate)
+            .HasConversion(date => date.ToDateTime(TimeOnly.MinValue),
+                value => DateOnly.FromDateTime(value))
+            .HasColumnType("date");
 
         builder.Property(order => order.Status)
             .HasConversion<string>()

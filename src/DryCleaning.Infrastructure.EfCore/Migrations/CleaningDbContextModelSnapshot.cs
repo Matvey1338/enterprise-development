@@ -106,7 +106,7 @@ namespace DryCleaning.Infrastructure.EfCore.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
-                    b.Property<DateOnly>("ReceiptDate")
+                    b.Property<DateTime>("ReceiptDate")
                         .HasColumnType("date");
 
                     b.Property<string>("Status")

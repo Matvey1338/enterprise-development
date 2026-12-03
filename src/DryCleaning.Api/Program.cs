@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using DryCleaning.Api.Extensions;
 using DryCleaning.Api.Infrastructure;
+using DryCleaning.Infrastructure.EfCore;
 using Microsoft.AspNetCore.HttpLogging;
 using Scalar.AspNetCore;
 
@@ -20,10 +21,17 @@ builder.Services.AddHttpLogging(options =>
                             | HttpLoggingFields.ResponseStatusCode;
     options.CombineLogs = true;
 });
-builder.Services.AddInMemoryRepositories();
+
+var useDatabase = builder.Services.AddRepositories(builder.Configuration);
 builder.Services.AddApplicationServices();
 
 var app = builder.Build();
+
+// Схема и начальные данные базы данных создаются отложенными миграциями
+if (useDatabase)
+{
+    await app.Services.MigrateCleaningDatabaseAsync();
+}
 
 app.MapDefaultEndpoints();
 app.UseHttpLogging();

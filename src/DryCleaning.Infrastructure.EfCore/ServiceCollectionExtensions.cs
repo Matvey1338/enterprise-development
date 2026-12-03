@@ -27,4 +27,17 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IOrderRepository, EfOrderRepository>();
         return services;
     }
+
+    /// <summary>
+    /// Применяет отложенные миграции базы данных химчистки при старте приложения:
+    /// InitialCreate создаёт схему таблиц, SeedInitialData заполняет их начальными
+    /// данными; повторные запуски не выполняют уже применённые миграции
+    /// </summary>
+    /// <param name="provider">Провайдер сервисов приложения</param>
+    public static async Task MigrateCleaningDatabaseAsync(this IServiceProvider provider)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<CleaningDbContext>();
+        await context.Database.MigrateAsync();
+    }
 }
