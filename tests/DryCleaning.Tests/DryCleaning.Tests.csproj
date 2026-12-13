@@ -25,6 +25,7 @@
         <ProjectReference Include="..\..\src\DryCleaning.Application\DryCleaning.Application.csproj"/>
         <ProjectReference Include="..\..\src\DryCleaning.Infrastructure.InMemory\DryCleaning.Infrastructure.InMemory.csproj"/>
         <ProjectReference Include="..\..\src\DryCleaning.Infrastructure.EfCore\DryCleaning.Infrastructure.EfCore.csproj"/>
+        <ProjectReference Include="..\..\src\DryCleaning.Generator\DryCleaning.Generator.csproj"/>
     </ItemGroup>
 
-</Project>
+</Project>
