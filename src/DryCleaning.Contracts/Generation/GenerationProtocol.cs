@@ -16,6 +16,12 @@ public static class GenerationProtocol
     public const string DefaultSubject = "drycleaning.generated.v1";
 
     /// <summary>
+    /// Имя потока JetStream, в который публикуются пакеты;
+    /// одинаково для отправителя и получателя
+    /// </summary>
+    public const string StreamName = "DRYCLEANING";
+
+    /// <summary>
     /// Суффикс subject для пакетов, отклонённых сервером как некорректные
     /// </summary>
     public const string RejectedSubjectSuffix = ".rejected";
