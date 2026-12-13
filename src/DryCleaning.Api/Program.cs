@@ -24,6 +24,7 @@ builder.Services.AddHttpLogging(options =>
 
 builder.Services.AddRepositories(builder.Configuration);
 builder.Services.AddApplicationServices();
+builder.Services.AddGeneratedDataConsumer(builder.Configuration);
 
 var app = builder.Build();
 
