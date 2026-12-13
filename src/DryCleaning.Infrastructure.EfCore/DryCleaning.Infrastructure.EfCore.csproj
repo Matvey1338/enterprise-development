@@ -19,6 +19,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\DryCleaning.Domain\DryCleaning.Domain.csproj"/>
+        <ProjectReference Include="..\DryCleaning.Application\DryCleaning.Application.csproj"/>
     </ItemGroup>
 
 </Project>

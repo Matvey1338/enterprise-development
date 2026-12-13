@@ -123,6 +123,19 @@ namespace DryCleaning.Infrastructure.EfCore.Migrations
                     b.ToTable("Orders");
                 });
 
+            modelBuilder.Entity("DryCleaning.Infrastructure.EfCore.Entities.ProcessedGenerationBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProcessedGenerationBatches", (string)null);
+                });
+
             modelBuilder.Entity("DryCleaning.Domain.Entities.Item", b =>
                 {
                     b.HasOne("DryCleaning.Domain.Entities.Category", "Category")

@@ -11,7 +11,8 @@ namespace DryCleaning.Generator;
 /// Публикация пакетов данных в NATS JetStream. При недоступности брокера
 /// выполняются повторные попытки с нарастающим интервалом; идентификатор
 /// пакета передаётся заголовком Nats-Msg-Id, поэтому повторная публикация
-/// того же пакета отбрасывается сервером как дубликат
+/// того же пакета отбрасывается сервером как дубликат и считается успешной:
+/// сообщение уже сохранено в потоке
 /// </summary>
 public sealed class NatsBatchPublisher : IAsyncDisposable
 {
@@ -79,6 +80,17 @@ public sealed class NatsBatchPublisher : IAsyncDisposable
                     headers: new NatsHeaders { ["Nats-Msg-Id"] = batch.MessageId.ToString() },
                     cancellationToken: timeout.Token);
                 ack.EnsureSuccess();
+                return;
+            }
+            catch (NatsJSDuplicateMessageException)
+            {
+                // Брокер уже сохранил сообщение с этим идентификатором: повторная
+                // публикация после потерянного подтверждения отбрасывается
+                // сервером как дубликат, цель публикации достигнута
+                _logger.LogInformation(
+                    "Пакет {MessageId} уже сохранён в потоке {StreamName} как дубликат.",
+                    batch.MessageId,
+                    _streamName);
                 return;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

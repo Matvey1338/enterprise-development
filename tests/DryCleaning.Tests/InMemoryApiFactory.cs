@@ -16,7 +16,8 @@ namespace DryCleaning.Tests;
 /// который попадает в builder.Configuration до выполнения Program.cs
 /// (в отличие от ConfigureAppConfiguration, срабатывающего после регистраций).
 /// Миграции отключены, EF-репозитории явно заменяются на in-memory
-/// с данными генератора. Рабочий API всегда использует MySQL
+/// с данными генератора, получатель NATS выключен флагом Nats:Enabled.
+/// Рабочий API всегда использует MySQL и слушает брокер NATS
 /// </summary>
 public class InMemoryApiFactory : WebApplicationFactory<ClientsController>
 {
@@ -24,6 +25,7 @@ public class InMemoryApiFactory : WebApplicationFactory<ClientsController>
     {
         builder.UseSetting("ConnectionStrings:cleaning-db", "Server=localhost;Database=unused;User=unused");
         builder.UseSetting("Database:MigrateAtStartup", "false");
+        builder.UseSetting("Nats:Enabled", "false");
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
             new Dictionary<string, string?>
             {

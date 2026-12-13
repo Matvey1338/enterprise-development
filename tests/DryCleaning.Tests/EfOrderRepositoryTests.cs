@@ -222,7 +222,14 @@ public sealed class EfOrderRepositoryTests
         // Брюки - 2, Ковры, Меховые и Кожаные - по 1; Шторы и Одеяла отсутствуют
         var expected = new Dictionary<int, int>
         {
-            [1] = 6, [2] = 5, [3] = 3, [4] = 3, [5] = 2, [6] = 1, [7] = 1, [8] = 1,
+            [1] = 6,
+            [2] = 5,
+            [3] = 3,
+            [4] = 3,
+            [5] = 2,
+            [6] = 1,
+            [7] = 1,
+            [8] = 1,
         };
         Assert.Equal(expected, result);
         Assert.DoesNotContain(result, pair => pair.Key is 9 or 10);

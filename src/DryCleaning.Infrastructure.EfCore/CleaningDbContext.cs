@@ -1,4 +1,5 @@
 using DryCleaning.Domain.Entities;
+using DryCleaning.Infrastructure.EfCore.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace DryCleaning.Infrastructure.EfCore;
@@ -20,6 +21,9 @@ public sealed class CleaningDbContext(DbContextOptions<CleaningDbContext> option
 
     /// <summary>Заказы</summary>
     public DbSet<Order> Orders { get; set; } = null!;
+
+    /// <summary>Квитанции обработки пакетов сгенерированных данных</summary>
+    public DbSet<ProcessedGenerationBatch> ProcessedGenerationBatches { get; set; } = null!;
 
     /// <summary>
     /// Применяет конфигурации сущностей из текущей сборки
