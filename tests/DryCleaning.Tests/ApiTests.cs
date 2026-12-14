@@ -33,6 +33,15 @@ public class ApiTests(InMemoryApiFactory factory)
     };
 
     /// <summary>
+    /// Создаёт свежую копию полезной нагрузки ресурса: изменения в одном
+    /// тесте не затрагивают копии остальных
+    /// </summary>
+    public static JsonObject CreatePayload(string resource)
+    {
+        return JsonNode.Parse(_payloads[resource])!.AsObject();
+    }
+
+    /// <summary>
     /// Идентификатор формируется сервером, Location доступен,
     /// PUT возвращает обновлённый DTO
     /// </summary>
@@ -46,7 +55,7 @@ public class ApiTests(InMemoryApiFactory factory)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         using var client = factory.CreateClient();
-        var payload = JsonNode.Parse(_payloads[resource])!.AsObject();
+        var payload = CreatePayload(resource);
         var created = await client.PostAsJsonAsync($"/api/{resource}", payload, cancellationToken);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var dto = (await created.Content.ReadFromJsonAsync<JsonObject>(cancellationToken))!;
@@ -96,7 +105,7 @@ public class ApiTests(InMemoryApiFactory factory)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         using var client = factory.CreateClient();
-        var payload = JsonNode.Parse(_payloads[resource])!.AsObject();
+        var payload = CreatePayload(resource);
         payload.Remove(field);
         var response = await client.PostAsJsonAsync($"/api/{resource}", payload, cancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -128,7 +137,7 @@ public class ApiTests(InMemoryApiFactory factory)
         var cancellationToken = TestContext.Current.CancellationToken;
         using var client = factory.CreateClient();
         var before = await client.GetStringAsync($"/api/{resource}", cancellationToken);
-        var payload = JsonNode.Parse(_payloads[resource])!.AsObject();
+        var payload = CreatePayload(resource);
         payload[field] = JsonNode.Parse(value);
         var response = await client.PostAsJsonAsync($"/api/{resource}", payload, cancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

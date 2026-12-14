@@ -2,13 +2,14 @@ name: Tests
 
 on:
   push:
-    branches: [ master, main, lab1, lab2, lab3 ]
+    branches: [ master, main, lab1, lab2, lab3, lab4 ]
   pull_request:
     branches: [ master, main ]
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,6 +28,9 @@ jobs:
 
       - name: Restore
         run: dotnet restore
+
+      - name: Проверка форматирования
+        run: dotnet format DryCleaning.slnx --verify-no-changes --no-restore
 
       - name: Build
         run: dotnet build --no-restore
