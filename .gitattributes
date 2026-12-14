@@ -1,0 +1,6 @@
+# Текстовые файлы нормализуются при записи в репозиторий; исходники C#
+# всегда извлекаются с CRLF, как требует end_of_line в .editorconfig, —
+# в том числе на Linux-раннерах GitHub Actions, где после checkout
+# запускается dotnet format --verify-no-changes
+* text=auto
+*.cs text eol=crlf
