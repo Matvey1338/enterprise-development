@@ -15,8 +15,8 @@ namespace DryCleaning.Tests;
 /// через UseSetting — фабрика превращает её в аргумент командной строки,
 /// который попадает в builder.Configuration до выполнения Program.cs
 /// (в отличие от ConfigureAppConfiguration, срабатывающего после регистраций).
-/// Миграции отключены, EF-репозитории явно заменяются на in-memory
-/// с данными генератора, получатель NATS выключен флагом Nats:Enabled.
+/// EF-репозитории явно заменяются на in-memory с данными генератора,
+/// получатель NATS выключен флагом Nats:Enabled.
 /// Рабочий API всегда использует MySQL и слушает брокер NATS
 /// </summary>
 public class InMemoryApiFactory : WebApplicationFactory<ClientsController>
@@ -24,7 +24,6 @@ public class InMemoryApiFactory : WebApplicationFactory<ClientsController>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:cleaning-db", "Server=localhost;Database=unused;User=unused");
-        builder.UseSetting("Database:MigrateAtStartup", "false");
         builder.UseSetting("Nats:Enabled", "false");
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
             new Dictionary<string, string?>

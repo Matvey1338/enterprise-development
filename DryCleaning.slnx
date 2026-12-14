@@ -7,6 +7,7 @@
   <Project Path="src/DryCleaning.Infrastructure.InMemory/DryCleaning.Infrastructure.InMemory.csproj" />
   <Project Path="src/DryCleaning.Infrastructure.EfCore/DryCleaning.Infrastructure.EfCore.csproj" />
   <Project Path="src/DryCleaning.AppHost/DryCleaning.AppHost.csproj" />
+  <Project Path="src/DryCleaning.MigrationService/DryCleaning.MigrationService.csproj" />
   <Project Path="src/DryCleaning.Generator/DryCleaning.Generator.csproj" />
   <Project Path="tests/DryCleaning.Tests/DryCleaning.Tests.csproj" />
 </Solution>

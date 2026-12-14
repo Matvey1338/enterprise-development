@@ -11,10 +11,13 @@
 
     <ItemGroup>
         <PackageReference Include="Aspire.Hosting.MySql" Version="13.5.4" />
+        <PackageReference Include="Aspire.Hosting.Nats" Version="13.5.4" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\DryCleaning.Api\DryCleaning.Api.csproj" />
+        <ProjectReference Include="..\DryCleaning.Generator\DryCleaning.Generator.csproj" />
+        <ProjectReference Include="..\DryCleaning.MigrationService\DryCleaning.MigrationService.csproj" />
     </ItemGroup>
 
 </Project>

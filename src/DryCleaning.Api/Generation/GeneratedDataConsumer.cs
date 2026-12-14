@@ -80,6 +80,14 @@ public sealed class GeneratedDataConsumer(
         // чтения потока: пакеты, опубликованные до старта сервера,
         // также будут получены и обработаны
         var jetStream = new NatsJSContext(connection);
+
+        // Поток обеспечивается получателем идемпотентно — как декларация
+        // очереди получателем RabbitMQ: сервер стартует раньше генератора
+        // и сам создаёт поток, если тот ещё не существует
+        await jetStream.CreateOrUpdateStreamAsync(
+            new StreamConfig(settings.StreamName, [settings.SubjectName]),
+            stoppingToken);
+
         var consumer = await jetStream.CreateOrUpdateConsumerAsync(
             settings.StreamName,
             new ConsumerConfig(settings.ConsumerName)

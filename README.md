@@ -19,13 +19,15 @@
 | `DryCleaning.Infrastructure.InMemory` | Реализации репозиториев на коллекциях в памяти с потокобезопасным доступом |
 | `DryCleaning.Infrastructure.EfCore` | Репозитории на Entity Framework Core: контекст, конфигурации сущностей и миграции MySQL |
 | `DryCleaning.Api` | Контроллеры, регистрации зависимостей и обработчик ошибок; точка входа |
-| `DryCleaning.AppHost` | Оркестратор Aspire: контейнер MySQL, база данных `cleaning-db` и запуск API с ожиданием готовности |
+| `DryCleaning.AppHost` | Оркестратор Aspire: контейнер MySQL и NATS, разовые миграции, запуск API и генератора с ожиданием готовности |
+| `DryCleaning.MigrationService` | Разовая служба: применяет отложенные миграции к `cleaning-db` и завершается |
+| `DryCleaning.Generator` | Приложение на Bogus: генерирует связанные пакеты данных и публикует их в NATS JetStream |
 | `DryCleaning.ServiceDefaults` | Общие настройки хоста: телеметрия, health checks, логирование |
 | `DryCleaning.Tests` | Модульные и интеграционные тесты (xunit.v3) |
 
-Основное хранилище данных - MySQL: оркестратор Aspire поднимает контейнер MySQL, создаёт базу данных `cleaning-db` и передаёт серверу строку подключения переменной окружения `ConnectionStrings__cleaning-db`. Схема таблиц и начальные данные создаются миграциями Entity Framework Core - `InitialCreate` и `SeedInitialData`, - которые сервер применяет при старте; повторные запуски пропускают уже применённые миграции, поэтому данные переживают перезапуски сервера. Репозитории на Entity Framework Core регистрируются scoped вместе с контекстом `CleaningDbContext` и получают зависимости через конструктор. Дата приёма заказа хранится в колонке `date` и читается через конвертер значений DateOnly-DateTime: провайдер `MySql.EntityFrameworkCore` возвращает из такой колонки `DateTime`, поэтому миграция `ConvertReceiptDate` фиксирует изменение модели, не меняя схему.
+Основное хранилище данных - MySQL: оркестратор Aspire поднимает контейнер MySQL, создаёт базу данных `cleaning-db` и передаёт серверу строку подключения переменной окружения `ConnectionStrings__cleaning-db`. Схема таблиц и начальные данные создаются миграциями Entity Framework Core, которые применяет разовая служба `DryCleaning.MigrationService` до старта сервера; повторные запуски пропускают уже применённые миграции, поэтому данные переживают перезапуски. Схему не меняет ни сервер API, ни генератор. Репозитории на Entity Framework Core регистрируются scoped вместе с контекстом `CleaningDbContext` и получают зависимости через конструктор. Дата приёма заказа хранится в колонке `date` и читается через конвертер значений DateOnly-DateTime: провайдер `MySql.EntityFrameworkCore` возвращает из такой колонки `DateTime`, поэтому миграция `ConvertReceiptDate` фиксирует изменение модели, не меняя схему.
 
-При запуске без строки подключения - локальный запуск без Aspire и интеграционные тесты - сервер работает на репозиториях в памяти, засеиваемых генератором `DryCleaningDataSeeder`: 10 категорий, 12 клиентов, 28 изделий и 28 заказов. Даты приёма заказов вычисляются относительно даты, зафиксированной при создании набора, поэтому результаты тестов не зависят от дня запуска. Интерфейсы репозиториев остаются точкой расширения: в следующей лабораторной работе под них подключается брокер сообщений NATS, предметная логика не меняется.
+При запуске без базы данных - локальная проверка без Aspire и интеграционные тесты - приложение `ApiTests` работает через `WebApplicationFactory` на подменённых in-memory репозиториях, засеиваемых генератором `DryCleaningDataSeeder`: 10 категорий, 12 клиентов, 28 изделий и 28 заказов. Даты приёма заказов вычисляются относительно даты, зафиксированной при создании набора, поэтому результаты тестов не зависят от дня запуска. Интерфейсы репозиториев остались точкой расширения: под них подключена доставка сгенерированных данных через брокер NATS, предметная логика не меняется.
 
 ## API
 
@@ -51,21 +53,30 @@ OpenAPI-документ генерируется автоматически и 
 
 ## Запуск
 
-С базой данных MySQL - оркестратор Aspire поднимает контейнер MySQL, запускает сервер и открывает дашборд с телеметрией:
+Через оркестратор Aspire - поднимает контейнер MySQL и NATS, разовую службу миграций, сервер API и генератор данных:
 
 ```bash
+dotnet restore
+dotnet user-secrets set "Parameters:mysql-password" "<your-local-password>" --project src/DryCleaning.AppHost
 dotnet run --project src/DryCleaning.AppHost
 ```
 
-Сервер получает строку подключения переменной окружения `ConnectionStrings__cleaning-db`, при старте применяет отложенные миграции и тем самым создаёт схему и начальные данные; запуск ожидает готовности контейнера MySQL. Адрес сервера и дашборд Aspire выводятся в консоль оркестратора.
+Нужны .NET SDK 10 и Docker с поддержкой Linux-контейнеров. Ссылка входа в дашборд Aspire выводится в консоль оркестратора.
 
-Без базы данных (локальная проверка; тот же режим используют интеграционные тесты):
+Порядок запуска: готовность MySQL → успешное завершение `migrations` → API (проверка `/health`) → генератор. Если миграция завершается ошибкой, API не запускается. В дашборде у ресурса `migrations` после успеха будет состояние `Finished`, у API - `Running` и успешная проверка `/health`. Строки подключения передаются переменными окружения `ConnectionStrings__cleaning-db` и `ConnectionStrings__nats` через `WithReference`; рабочий пароль в исходниках не хранится. Данные MySQL сохраняются в именованном Docker volume `drycleaning-mysql-data`, поток JetStream - в `drycleaning-nats-data`. Пароль задаётся секретным параметром `mysql-password` через user-secrets (команда выше); альтернатива для bash/zsh - `env 'Parameters__mysql-password=<password>' dotnet run --project src/DryCleaning.AppHost`. Для существующего тома задайте пароль, с которым база была создана: смена параметра не меняет пароль внутри MySQL.
+
+С собственными MySQL и NATS (строки подключения задаются переменными окружения; пример для bash/zsh):
 
 ```bash
-dotnet run --project src/DryCleaning.Api
+export ConnectionStrings__cleaning-db='Server=localhost;Port=3306;Database=cleaning-db;User=drycleaning;Password=<password>'
+dotnet run --project src/DryCleaning.MigrationService
+Nats__Enabled=false dotnet run --project src/DryCleaning.Api
+# в другом терминале:
+export ConnectionStrings__nats='nats://localhost:4222'
+dotnet run --project src/DryCleaning.Generator -- --Generator:BatchSize=10 --Generator:BatchCount=3
 ```
 
-Сервер стартует на `http://localhost:5080` (профиль `http` в `launchSettings.json`) и работает на репозиториях в памяти с данными генератора. Статусы заказов передаются строками, например `"InProcessing"`.
+API самостоятельно не меняет схему: перед его запуском примените миграции сервисом выше. В примере получатель NATS отключён флагом `Nats__Enabled=false` для отдельной проверки API; для полного запуска настройте NATS и генератор, как показано выше. Сервер стартует на `http://localhost:5080` (профиль `http` в `launchSettings.json`); статусы заказов передаются строками, например `"InProcessing"`.
 
 ## Модульные тесты
 
@@ -83,7 +94,7 @@ CRUD-правила сервисов покрывают `CategoryServiceTests`, 
 
 Репозитории на Entity Framework Core покрыты тестами на SQLite: фикстура `EfSqliteSet` поднимает базу данных SQLite в памяти, создаёт схему `EnsureCreated` и засеивает её тем же набором данных, что и миграция `SeedInitialData` в MySQL, — идентификаторы 1..N. `EfCategoryRepositoryTests`, `EfClientRepositoryTests`, `EfItemRepositoryTests` и `EfOrderRepositoryTests` проверяют присвоение идентификаторов после сида, копирование свойств при обновлении, подгрузку связей клиента, изделия и категории, запрет удаления используемых строк внешними ключами Restrict на уровне базы данных и все пять аналитических методов `EfOrderRepository` на эталонных данных. Тесты не требуют установленного MySQL и выполняются в CI вместе с остальными.
 
-Интеграционные тесты `ApiTests` поднимают приложение через `WebApplicationFactory` и проверяют его по настоящему HTTP-контракту, без запущенного сервера: строка подключения не задаётся, поэтому приложение работает на репозиториях в памяти и не требует внешних сервисов. Проверяются полный жизненный цикл CRUD (201 → 200 → 204 → 404), отклонение отсутствующих и некорректных полей без изменения хранилища, конфликт 409 при удалении связанных сущностей, безопасное сообщение ProblemDetails при 500, эталонные результаты всех пяти аналитических запросов и соответствие OpenAPI-документа контракту (серверные поля отсутствуют в схемах запросов, каждая операция объявляет ответ 500).
+Интеграционные тесты `ApiTests` поднимают приложение через `WebApplicationFactory` и проверяют его по настоящему HTTP-контракту, без запущенного сервера: фабрика `InMemoryApiFactory` передаёт фиктивную строку подключения, EF-репозитории заменяются на in-memory, получатель NATS выключается флагом `Nats:Enabled`, поэтому приложение не требует внешних сервисов. Проверяются полный жизненный цикл CRUD (201 → 200 → 204 → 404), отклонение отсутствующих и некорректных полей без изменения хранилища, конфликт 409 при удалении связанных сущностей, безопасное сообщение ProblemDetails при 500, эталонные результаты всех пяти аналитических запросов и соответствие OpenAPI-документа контракту (серверные поля отсутствуют в схемах запросов, каждая операция объявляет ответ 500).
 
 Принятые допущения:
 
@@ -108,7 +119,11 @@ enterprise-development/
 │   │   │   ├── ItemsController.cs
 │   │   │   └── OrdersController.cs
 │   │   ├── Extensions/
+│   │   │   ├── GenerationServiceCollectionExtensions.cs
 │   │   │   └── ServiceCollectionExtensions.cs
+│   │   ├── Generation/
+│   │   │   ├── GeneratedDataConsumer.cs
+│   │   │   └── NatsConsumerOptions.cs
 │   │   ├── Infrastructure/
 │   │   │   └── ApiExceptionHandler.cs
 │   │   ├── Properties/
@@ -121,6 +136,7 @@ enterprise-development/
 │   │   ├── Services/
 │   │   │   ├── CategoryService.cs
 │   │   │   ├── ClientService.cs
+│   │   │   ├── GeneratedDataValidator.cs
 │   │   │   ├── ItemService.cs
 │   │   │   └── OrderService.cs
 │   │   └── DryCleaning.Application.csproj
@@ -137,9 +153,13 @@ enterprise-development/
 │   │   │   ├── UpsertClientDto.cs
 │   │   │   ├── UpsertItemDto.cs
 │   │   │   └── UpsertOrderDto.cs
+│   │   ├── Generation/
+│   │   │   ├── GeneratedDataBatch.cs
+│   │   │   └── GenerationProtocol.cs
 │   │   ├── Interfaces/
 │   │   │   ├── ICategoryService.cs
 │   │   │   ├── IClientService.cs
+│   │   │   ├── IGeneratedDataImporter.cs
 │   │   │   ├── IItemService.cs
 │   │   │   └── IOrderService.cs
 │   │   └── DryCleaning.Contracts.csproj
@@ -172,6 +192,10 @@ enterprise-development/
 │   │   ├── InMemoryRepository.cs
 │   │   └── DryCleaning.Infrastructure.InMemory.csproj
 │   ├── DryCleaning.Infrastructure.EfCore/
+│   │   ├── Entities/
+│   │   │   └── ProcessedGenerationBatch.cs
+│   │   ├── Generation/
+│   │   │   └── EfGeneratedDataImporter.cs
 │   │   ├── Migrations/
 │   │   │   ├── 20261202150540_InitialCreate.cs
 │   │   │   ├── 20261202150540_InitialCreate.Designer.cs
@@ -179,6 +203,8 @@ enterprise-development/
 │   │   │   ├── 20261202150622_SeedInitialData.Designer.cs
 │   │   │   ├── 20261203110258_ConvertReceiptDate.cs
 │   │   │   ├── 20261203110258_ConvertReceiptDate.Designer.cs
+│   │   │   ├── 20261213220101_TrackGeneratedBatches.cs
+│   │   │   ├── 20261213220101_TrackGeneratedBatches.Designer.cs
 │   │   │   └── CleaningDbContextModelSnapshot.cs
 │   │   ├── CategoryConfiguration.cs
 │   │   ├── ClientConfiguration.cs
@@ -191,17 +217,28 @@ enterprise-development/
 │   │   ├── EfRepository.cs
 │   │   ├── ItemConfiguration.cs
 │   │   ├── OrderConfiguration.cs
+│   │   ├── ProcessedGenerationBatchConfiguration.cs
 │   │   ├── ServiceCollectionExtensions.cs
 │   │   └── DryCleaning.Infrastructure.EfCore.csproj
 │   ├── DryCleaning.ServiceDefaults/
 │   │   ├── Extensions.cs
 │   │   └── DryCleaning.ServiceDefaults.csproj
-│   └── DryCleaning.AppHost/
-│       ├── Properties/
-│       │   └── launchSettings.json
-│       ├── AppHost.cs
-│       ├── aspire.config.json
-│       └── DryCleaning.AppHost.csproj
+│   ├── DryCleaning.AppHost/
+│   │   ├── Properties/
+│   │   │   └── launchSettings.json
+│   │   ├── AppHost.cs
+│   │   ├── aspire.config.json
+│   │   └── DryCleaning.AppHost.csproj
+│   ├── DryCleaning.MigrationService/
+│   │   ├── DryCleaning.MigrationService.csproj
+│   │   └── Program.cs
+│   └── DryCleaning.Generator/
+│       ├── DryCleaningDataGenerator.cs
+│       ├── DryCleaning.Generator.csproj
+│       ├── GeneratorOptions.cs
+│       ├── GeneratorWorker.cs
+│       ├── NatsBatchPublisher.cs
+│       └── Program.cs
 └── tests/
     └── DryCleaning.Tests/
         ├── ApiTests.cs
@@ -215,6 +252,10 @@ enterprise-development/
         ├── EfItemRepositoryTests.cs
         ├── EfOrderRepositoryTests.cs
         ├── EfSqliteSet.cs
+        ├── GeneratedDataImportTests.cs
+        ├── GeneratedDataTests.cs
+        ├── GenerationProtocolTests.cs
+        ├── InMemoryApiFactory.cs
         ├── ItemServiceTests.cs
         ├── OrderServiceTests.cs
         ├── OrdersInProcessingTests.cs
