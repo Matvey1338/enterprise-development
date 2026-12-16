@@ -7,9 +7,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace DryCleaning.Tests;
 
 /// <summary>
-/// Генератор пакетов данных: пакеты валидны и связны при любых размерах и
-/// зернах, генерация детерминирована зерном и укладывается в лимиты протокола,
-/// публикатор повторяет попытки при недоступном брокере
+/// Генератор пакетов данных: пакеты валидны и связны, изделия согласованы
+/// с категориями при любых размерах и зернах, генерация детерминирована
+/// зерном и укладывается в лимиты протокола, публикатор повторяет попытки
+/// при недоступном брокере
 /// </summary>
 public sealed class GeneratedDataTests
 {
@@ -139,6 +140,41 @@ public sealed class GeneratedDataTests
         Assert.True(
             uniqueNames > batch.Clients.Count / 2,
             $"Слишком мало уникальных ФИО: {uniqueNames} из {batch.Clients.Count}.");
+    }
+
+    [Theory]
+    [MemberData(nameof(SizesAndSeeds))]
+    public void CreateBatch_AssignsItemsToConsistentSets(int size, int seed)
+    {
+        // Arrange
+        var generator = new DryCleaningDataGenerator(seed);
+
+        // Act
+        var batch = generator.CreateBatch(size, Now);
+
+        // Assert: наименование и материал изделия принадлежат согласованному
+        // набору категории, на которую ссылается изделие
+        Assert.All(batch.Items, item =>
+        {
+            var category = batch.Categories[item.CategoryId!.Value].Name;
+            var set = DryCleaningDataGenerator.ItemsByCategory[category];
+            Assert.Contains(set, template => template.Name == item.Name);
+            var materials = set.Single(template => template.Name == item.Name).Materials;
+            Assert.Contains(item.Material, materials);
+        });
+    }
+
+    [Fact]
+    public void ConsistentItemSets_CoverEveryCategory()
+    {
+        // Справочник изделий согласован со справочником категорий: у каждой
+        // категории есть набор изделий, лишних категорий в наборе нет
+        Assert.All(
+            DryCleaningDataGenerator.CategoryPool,
+            category => Assert.NotEmpty(DryCleaningDataGenerator.ItemsByCategory[category.Name]));
+        Assert.Equal(
+            DryCleaningDataGenerator.CategoryPool.Select(category => category.Name).Distinct().Count(),
+            DryCleaningDataGenerator.ItemsByCategory.Count);
     }
 
     [Fact]

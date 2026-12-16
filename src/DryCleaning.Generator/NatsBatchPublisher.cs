@@ -65,8 +65,11 @@ public sealed class NatsBatchPublisher : IAsyncDisposable
                         ConnectTimeout = TimeSpan.FromSeconds(5),
                     });
                     await connection.ConnectAsync();
-                    await EnsureStreamAsync(connection, cancellationToken);
+                    // Поле присваивается сразу после подключения: при ошибке
+                    // подготовки потока catch закроет соединение через
+                    // DisposeAsync, и повторная попытка не оставит его открытым
                     _connection = connection;
+                    await EnsureStreamAsync(connection, cancellationToken);
                     _logger.LogInformation(
                         "Соединение с NATS установлено, поток {StreamName} готов.", _streamName);
                 }

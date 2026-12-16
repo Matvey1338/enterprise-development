@@ -17,4 +17,8 @@
         <ProjectReference Include="..\DryCleaning.Contracts\DryCleaning.Contracts.csproj"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="DryCleaning.Tests"/>
+    </ItemGroup>
+
 </Project>
